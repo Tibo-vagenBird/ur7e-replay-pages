@@ -258,7 +258,7 @@
         armKey: "v7", armMats: { uree_spoon: [0xdc2626, 1] }, urMats: { uree_body: [0x3f4652, 0.38], uree_spoon: [0xdc2626, 0.38] },
         pathKey: "tip_cmd", actPath: "tip_act",
         pathColor: (tr, i) => { const c = tr.sim_c[i]; return c == null ? C.n : c < 0 ? C.r : c < 1 ? C.y : C.g; },
-        legend: [["#16a34a", "≥ 1 mm from tube wall"], ["#eab308", "0–1 mm"], ["#dc2626", "past inner wall (simulation)"], ["#9ca3af", "not near the tube"], ["var(--line-act)", "UR measured (run 1)"]],
+        legend: [["#16a34a", "≥ 1 mm from tube wall"], ["#eab308", "0–1 mm"], ["#dc2626", "past inner wall (simulation)"], ["#9ca3af", "not near the tube"], ["var(--line-act)", "UR measured path"]],
         view: { pos: [960, -690, 640], target: [330, 200, 130], grid: { size: 1600, divisions: 32, center: [300, 150] } },
         cams: [
           { key: "side", title: "Side view", chip: "Replay", chipClass: "run1", aspect: "v169", col: "cams" },
