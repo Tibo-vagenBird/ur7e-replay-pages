@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>UR7e demo replays</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="UR7e open-loop replays of hand-guided demonstrations: 3D model and synced camera views.">
+<style>
+/* Layout: one column of experiment sections; each holds trial tabs, a stage (3D model + camera views) and a sticky playback bar.
+   Palette and panels follow the ur7e-replay-test3 page. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #eef1f5; --border: #dde2ea;
+  --text: #1b2230; --muted: #5d6779; --accent: #2563eb; --accent-soft: #dbe7ff; --line-act: #111827;
+  --chip-run1: #e0ecff; --chip-run2: #e6f6ea; --chip-rerun: #fff1d6;
+  --radius: 10px; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f131a; --surface: #161b24; --surface-2: #1d2430; --border: #2a3342;
+    --text: #e6eaf2; --muted: #9aa5b8; --accent: #6ea0ff; --accent-soft: #1d2b47; --line-act: #f3f4f6;
+    --chip-run1: #1d2b47; --chip-run2: #173323; --chip-rerun: #3a2c12; --shadow: none; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f131a; --surface: #161b24; --surface-2: #1d2430; --border: #2a3342;
+  --text: #e6eaf2; --muted: #9aa5b8; --accent: #6ea0ff; --accent-soft: #1d2b47; --line-act: #f3f4f6;
+  --chip-run1: #1d2b47; --chip-run2: #173323; --chip-rerun: #3a2c12; --shadow: none; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 15px/1.55 var(--font); }
+main { max-width: 1440px; margin: 0 auto; padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-size: 20px; margin: 0 0 4px; letter-spacing: -.01em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 0 0 4px; max-width: 120ch; }
+.part { padding-top: 28px; margin-top: 28px; border-top: 1px solid var(--border); }
+.part:first-of-type { border-top: 0; margin-top: 8px; padding-top: 8px; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin: 0 0 2px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 12px; }
+.tabs button { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 6px 10px; cursor: pointer; font: inherit; font-size: 14px; }
+.tabs button small { display: block; color: var(--muted); font-size: 11px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tabs button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tabs button[aria-pressed="true"] small { color: #e8efff; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage { display: grid; gap: 12px; align-items: start; }
+.stage.three { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .56fr); }
+.stage.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.col { display: grid; gap: 12px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; min-width: 0; }
+.panel header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.panel header b { font-weight: 600; }
+.chip { font-size: 12px; padding: 1px 8px; border-radius: 999px; white-space: nowrap; color: var(--text); font-variant-numeric: tabular-nums; }
+.chip.run1 { background: var(--chip-run1); } .chip.run2 { background: var(--chip-run2); } .chip.rerun { background: var(--chip-rerun); }
+video { display: block; width: 100%; max-width: 100%; height: auto; background: #000; }
+.v169 { aspect-ratio: 16 / 9; } .v916 { aspect-ratio: 9 / 16; }
+.view3d { position: relative; aspect-ratio: 1 / 1.08; width: 100%; max-width: 100%; background: var(--surface-2); }
+.stage.two .view3d { aspect-ratio: 1 / 1.02; }
+.view3d canvas { display: block; width: 100% !important; height: 100% !important; }
+.toggles { display: flex; flex-wrap: wrap; gap: 10px; padding: 8px 10px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+.toggles label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.mini { margin-left: auto; font: inherit; font-size: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 6px; padding: 2px 8px; cursor: pointer; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 10px 8px; font-size: 12px; color: var(--muted); }
+.sw { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+.transport { position: sticky; bottom: env(safe-area-inset-bottom, 0px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.transport button, .transport select { font: inherit; font-size: 14px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.transport button.primary { background: var(--accent); border-color: var(--accent); color: #fff; min-width: 74px; }
+.transport input[type=range] { flex: 1 1 240px; accent-color: var(--accent); min-width: 0; }
+.readout { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); min-width: 220px; }
+.ratel { font-size: 13px; color: var(--muted); }
+.err3d { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; text-align: center; color: var(--muted); font-size: 13px; }
+@media (max-width: 1100px) { .stage.three { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .stage.three .col.phone { grid-column: 2; } .stage.three .col.cams { grid-column: 1 / -1; grid-row: 2; } }
+@media (max-width: 860px) { .stage.two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { .stage.three { grid-template-columns: minmax(0, 1fr); } .stage.three .col.phone, .stage.three .col.cams { grid-column: auto; grid-row: auto; } .stage.three .col.phone .panel { max-width: 360px; margin: 0 auto; width: 100%; } .readout { min-width: 0; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>UR7e demo replays</h1>
+  <p class="sub">Hand-guided demonstrations recorded with a low-cost data-collection arm, mapped to a Universal Robots UR7e and replayed open-loop. Each part shows the arm model moving with the recorded joint angles next to synchronised camera views. Pick a trial, then press Play or the space bar.</p>
+</header>
+<section class="part" aria-labelledby="h-test3">
+  <p class="eyebrow">Part 1</p><h2 id="h-test3">Spoon into test tube</h2>
+  <p class="sub">2026-11-23 · Ten spoon-into-test-tube demonstrations recorded with the V7 data-collection arm (test3), mapped to a UR7e and replayed open-loop (layout rotated 45° about the UR base). For each trial: a 3D simulation of the original demonstration and three camera views of the UR7e replay. The replay runs 4× slower than the demonstration, so 4× playback is the demonstration speed.</p>
+  <div data-replay="test3"></div>
+</section>
+<section class="part" aria-labelledby="h-redblock">
+  <p class="eyebrow">Part 2</p><h2 id="h-redblock">Red block into slot</h2>
+  <p class="sub">2026-12-14 · Four red-block demonstrations recorded with the V7(1) data-collection arm, its XM430 gripper and wrist camera, mapped to a UR7e and replayed open-loop with the same gripper. The replay runs at half the demonstration speed and stops twice, before the gripper closes on the block and before it lets go. The wrist-camera video and the 3D model follow the replay clock, so all three views show the same moment: they run at replay speed and hold while the UR7e is paused. 2× playback is the demonstration speed.</p>
+  <div data-replay="redblock"></div>
+</section>
+</main>
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script src="test3/data/scene.js"></script>
+<script src="test3/data/trials.js"></script>
+<script src="redblock/data/scene.js"></script>
+<script src="redblock/data/trials.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>
