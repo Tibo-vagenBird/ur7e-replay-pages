@@ -261,9 +261,9 @@
         legend: [["#16a34a", "≥ 1 mm from tube wall"], ["#eab308", "0–1 mm"], ["#dc2626", "past inner wall (simulation)"], ["#9ca3af", "not near the tube"], ["var(--line-act)", "UR measured (run 1)"]],
         view: { pos: [960, -690, 640], target: [330, 200, 130], grid: { size: 1600, divisions: 32, center: [300, 150] } },
         cams: [
-          { key: "side", title: "Side view", chip: "Replay run 1", chipClass: "run1", aspect: "v169", col: "cams" },
-          { key: "wrist", title: "Wrist camera", chip: "Run 2", chipClass: "run2", aspect: "v169", col: "cams", chipFor: (c) => (c && c.rerun ? ["Run 2 (re-shot)", "rerun"] : ["Run 2", "run2"]) },
-          { key: "phone", title: "Tube close-up", chip: "Run 2", chipClass: "run2", aspect: "v916", col: "phone", chipFor: (c) => (c && c.rerun ? ["Run 2 (re-shot)", "rerun"] : ["Run 2", "run2"]) },
+          { key: "side", title: "Side view", chip: "Replay", chipClass: "run1", aspect: "v169", col: "cams" },
+          { key: "wrist", title: "Wrist camera", chip: "Replay", chipClass: "run1", aspect: "v169", col: "cams" },
+          { key: "phone", title: "Tube close-up", chip: "Replay", chipClass: "run1", aspect: "v916", col: "phone" },
         ],
         tMin: () => -PRE, tMax: (tr) => tr.wall_s + POST,
         rates: [[0.5, "0.5×"], [1, "1× (actual replay speed)"], [2, "2×"], [4, "4× (= demonstration speed)"]],
