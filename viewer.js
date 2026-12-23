@@ -180,10 +180,14 @@
         const order = []; const q = [R.root]; while (q.length) { const l = q.shift(); for (const j of byParent[l] || []) { order.push(j); q.push(j.child); } }
         const origins = Object.fromEntries(order.map((j) => [j.name, originM(j.xyz, j.rpy)]));
         const meshes = R.tree.links.map((l) => { const m = new THREE.Mesh(geom(l.mesh), material(color, opacity)); m.matrixAutoUpdate = false; group.add(m); return { ...l, obj: m, off: originM(l.xyz, l.rpy) }; });
-        const att = R.attached.map((a) => { const m = new THREE.Mesh(geom(a.mesh), extraMats[a.mesh] || material(color, opacity)); m.matrixAutoUpdate = false; group.add(m); return { ...a, obj: m, off: mat4(a.T) }; });
+        const att = R.attached.map((a) => {
+          const m = a.box ? new THREE.Mesh(new THREE.BoxGeometry(...a.box), extraMats.block || material(0xdc2626, opacity))
+                          : new THREE.Mesh(geom(a.mesh), extraMats[a.mesh] || material(color, opacity));
+          m.matrixAutoUpdate = false; group.add(m); return { ...a, obj: m, off: mat4(a.T) };
+        });
         const rootM = mat4(R.T_world_root);
         const jawAxis = new THREE.Vector3(...((SC.gripper && SC.gripper.axis) || [1, 0, 0])), slide = new THREE.Matrix4();
-        const set = (vals, jaw = 0) => {
+        const set = (vals, jaw = 0, held = false) => {
           const W = { [R.root]: rootM.clone() }, tmp = new THREE.Matrix4(), axis = new THREE.Vector3();
           for (const j of order) {
             if (!W[j.parent]) continue;
@@ -194,6 +198,7 @@
           for (const m of meshes) if (W[m.link]) m.obj.matrix.copy(W[m.link]).multiply(m.off);
           for (const a of att) {
             if (!W[a.link]) continue;
+            if (a.held) a.obj.visible = held;
             a.obj.matrix.copy(W[a.link]).multiply(a.off);
             if (a.jaw) { const d = a.jaw * jaw; a.obj.matrix.multiply(slide.makeTranslation(jawAxis.x * d, jawAxis.y * d, jawAxis.z * d)); }
           }
@@ -236,9 +241,9 @@
     function update3d(tr, i, f) {
       if (!R3) return;
       const aq = lerpRow(tr[cfg.armKey], 10, i, f), uq = lerpRow(tr.ur, 6, i, f), tip = lerpRow(tr[cfg.pathKey], 3, i, f);
-      const jaw = cfg.jawShift ? cfg.jawShift(tr, i, f) : 0;
-      R3.arm.set(Object.fromEntries(SC[cfg.armKey].joint_names.map((n, j) => [n, aq[j]])), jaw);
-      R3.ur.set(Object.fromEntries(SC.ur.joint_names.map((n, j) => [n, uq[j]])), jaw);
+      const jaw = cfg.jawShift ? cfg.jawShift(tr, i, f) : 0, held = cfg.heldAt ? cfg.heldAt(tr, i) : false;
+      R3.arm.set(Object.fromEntries(SC[cfg.armKey].joint_names.map((n, j) => [n, aq[j]])), jaw, held);
+      R3.ur.set(Object.fromEntries(SC.ur.joint_names.map((n, j) => [n, uq[j]])), jaw, held);
       R3.marker.position.set(...tip);
     }
     selectTrial(0); init3d();
@@ -283,16 +288,17 @@
       return {
         trials: D.trials, scene: SC, base: "redblock/", unit: "Episode", layout: "two",
         simTitle: "3D model: V7(1) data-collection arm + mapped UR7e", armLabel: "V7(1) arm + gripper", pathLabel: "Fingertip path",
-        armKey: "arm", armMats: { gripper_body: [0x3f4652, 1], gripper_jawL: [0x2a303a, 1], gripper_jawR: [0x2a303a, 1] },
-        urMats: { gripper_body: [0x3f4652, 0.38], gripper_jawL: [0x2a303a, 0.38], gripper_jawR: [0x2a303a, 0.38] },
+        armKey: "arm", armMats: { gripper_body: [0x3f4652, 1], gripper_jawL: [0x2a303a, 1], gripper_jawR: [0x2a303a, 1], block: [0xdc2626, 1] },
+        urMats: { gripper_body: [0x3f4652, 0.38], gripper_jawL: [0x2a303a, 0.38], gripper_jawR: [0x2a303a, 0.38], block: [0xdc2626, 0.38] },
         pathKey: "tip", actPath: null,
+        heldAt: (tr, i) => !!tr.hold && i >= tr.hold[0] && i < tr.hold[1],   // grasp to release, from the gripper angle
         // jaws: rack-and-pinion parallel gripper, pad gap taken as linear in the servo angle (0 deg = pads touching)
         jawShift: (tr, i, f) => {
           const G = SC.gripper; if (!G) return 0;
           const gap = Math.min(Math.max(G.gap0_mm * lerp1(tr.grip, i, f) / G.open_deg, 0), G.gap0_mm * 1.05);
           return (G.gap0_mm - gap) / 2;
         },
-        pathColor: (tr, i) => { const g = tr.grip[i]; return g > 40 && g < 90 ? HOLD : FREE; },
+        pathColor: (tr, i) => (tr.hold && i >= tr.hold[0] && i < tr.hold[1] ? HOLD : FREE),
         legend: [["#dc2626", "gripper holding the block"], ["#6b7f9e", "gripper open or empty"]],
         view: SC.view,
         cams: [
