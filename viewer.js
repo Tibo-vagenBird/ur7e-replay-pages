@@ -207,7 +207,8 @@
       const pathGroup = new THREE.Group(); scene.add(pathGroup);
       const actGroup = new THREE.Group(); scene.add(actGroup);
       const marker = new THREE.Mesh(new THREE.SphereGeometry(3.5, 16, 12), new THREE.MeshBasicMaterial({ color: 0x111827 })); scene.add(marker);
-      R3 = { THREE, renderer, scene, camera, arm, ur, pathGroup, actGroup, marker, box };
+      R3 = { THREE, renderer, scene, camera, controls, arm, ur, pathGroup, actGroup, marker, box };
+      V.r3 = R3;
       $("tgArm").onchange = (e) => (arm.group.visible = e.target.checked);
       $("tgUR").onchange = (e) => (ur.group.visible = e.target.checked); ur.group.visible = $("tgUR").checked;
       $("tgPath").onchange = (e) => (pathGroup.visible = e.target.checked);
@@ -287,7 +288,8 @@
         pathKey: "tip", actPath: null,
         // jaws: rack-and-pinion parallel gripper, pad gap taken as linear in the servo angle (0 deg = pads touching)
         jawShift: (tr, i, f) => {
-          const G = SC.gripper, gap = Math.min(Math.max(G.gap0_mm * lerp1(tr.grip, i, f) / G.open_deg, 0), G.gap0_mm * 1.05);
+          const G = SC.gripper; if (!G) return 0;
+          const gap = Math.min(Math.max(G.gap0_mm * lerp1(tr.grip, i, f) / G.open_deg, 0), G.gap0_mm * 1.05);
           return (G.gap0_mm - gap) / 2;
         },
         pathColor: (tr, i) => { const g = tr.grip[i]; return g > 40 && g < 90 ? HOLD : FREE; },
@@ -304,5 +306,6 @@
     },
   };
   window.mountReplay = (host, part) => mountReplay(host, { id: part, ...PARTS[part]() });
+  window.replayViewers = viewers;
   for (const el of document.querySelectorAll("[data-replay]")) window.mountReplay(el, el.dataset.replay);
 })();
